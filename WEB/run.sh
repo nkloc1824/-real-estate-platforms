@@ -1,2 +1,3 @@
 cd WEB
-docker run --rm -p 3001:3000 -v "${PWD}:/app" -v /app/node_modules web-dev
+docker build -f Dockerfile.dev -t web-dev .
+docker run --rm -p 3000:3000 -v "${PWD}:/app" -v /app/node_modules web-dev
