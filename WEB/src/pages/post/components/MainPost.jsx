@@ -20,12 +20,13 @@ export const MainPost = memo(() => {
   const firstName = storage1.getItem("firstName");
   const lastName = storage1.getItem("lastName");
   const phone = storage1.getItem("phone");
+  const userId = storage1.getItem("id"); // actual logged-in user ID
 
   const [loading, setLoading] = useState(false);
 
   const [postInfo, setPostInfo] = useState({
     type: 2,
-    userId: 1,
+    userId: userId,
     title: "",
     description: "",
     price: 0,
@@ -89,7 +90,7 @@ export const MainPost = memo(() => {
 
             body: JSON.stringify({
               type: postInfo.type,
-              userId: postInfo.userId,
+              userId: userId,
 
               title: postInfo.title,
               description: postInfo.description,

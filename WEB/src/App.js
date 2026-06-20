@@ -11,6 +11,7 @@ import { Index } from "./pages/index/Index";
 import { Login } from "./pages/auth/Login";
 import { Register } from "./pages/auth/Register";
 import { Post } from "./pages/post/Post";
+import { PostEdit } from "./pages/post/PostEdit";
 import { DetailPost } from "./pages/index/DetailPost";
 import { Message } from "./pages/message/Message";
 
@@ -66,6 +67,11 @@ function App() {
                         <Route
                             path="post"
                             element={<Post />}
+                        />
+
+                        <Route
+                            path="post/edit/:id"
+                            element={<PostEdit />}
                         />
 
                         <Route

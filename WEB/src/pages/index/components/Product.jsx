@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { useNavigate } from "react-router-dom";
 import { filterPrice, formatDimension } from "../../../service/filter";
 import {
   IC_BEDROOM,
@@ -17,6 +18,23 @@ import {
 } from "../../../images";
 
 export const Product = memo(({ item }) => {
+  const navigate = useNavigate();
+  const currentUserId = localStorage.getItem("id");
+  const currentPhone = localStorage.getItem("phone");
+  // Check by userId (new posts) OR by phone_contact (old posts created with hardcoded userId=1)
+  const isOwner =
+    currentUserId &&
+    (String(item.userId) === String(currentUserId) ||
+      (currentPhone && item.phone_contact === currentPhone));
+  console.log("[Product] isOwner debug:", {
+    itemId: item.id,
+    itemUserId: item.userId,
+    currentUserId,
+    itemPhone: item.phone_contact,
+    currentPhone,
+    isOwner,
+  });
+
   return (
     <div className="item">
       <div className="wrapper-image d-flex align-items-center justify-content-center">
@@ -126,6 +144,17 @@ export const Product = memo(({ item }) => {
             <label>Date :</label>
             {" " + item.date}
           </div>
+          {isOwner && (
+            <div className="edit-action mt-2">
+              <button
+                className="btn btn-sm btn-warning"
+                onClick={() => navigate(`/post/edit/${item.id}`)}
+                title="Chỉnh sửa bài viết"
+              >
+                ✏️ Chỉnh sửa
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
