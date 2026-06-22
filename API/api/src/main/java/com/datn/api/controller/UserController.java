@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Optional;
@@ -26,43 +27,46 @@ public class UserController {
     private UserFacade userFacade;
 
     private final UserRepository userRepository;
-
     private final UserInfoRepository userInfoRepository;
-    public UserController(UserRepository userRepository, UserInfoRepository userInfoRepository) {
+    private final PasswordEncoder passwordEncoder;
+
+    public UserController(UserRepository userRepository,
+                          UserInfoRepository userInfoRepository,
+                          PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.userInfoRepository = userInfoRepository;
+        this.passwordEncoder = passwordEncoder;
     }
     @PostMapping("loginAdmin")
     public ResponseEntity login1(@RequestBody UserDto.RequestDto requestDto) {
 
         User user = userFacade.userQueryByUserName(requestDto.getEmail());
-        if(user==null )
-//            return ResponseEntity.ok("user or password fail");
-            return new ResponseEntity<>("phone or password fail" , HttpStatus.NO_CONTENT);
-        if(user.getEmail().equals(requestDto.getEmail())&&user.getPassWord().equals(requestDto.getPassWord()))
+        if (user == null)
+            return new ResponseEntity<>("phone or password fail", HttpStatus.NO_CONTENT);
+        if (user.getEmail().equals(requestDto.getEmail())
+                && passwordEncoder.matches(requestDto.getPassWord(), user.getPassWord()))
             return ResponseEntity.ok(user);
-        return new ResponseEntity<>("phone or password fail" , HttpStatus.NO_CONTENT);
+        return new ResponseEntity<>("phone or password fail", HttpStatus.NO_CONTENT);
     }
 
     @PostMapping("auth/login")
     public ResponseEntity login(@RequestBody UserDto.RequestDto requestDto) {
 
         User user = userFacade.userQueryByUserName(requestDto.getEmail());
-            RegisterDto.ResponseDto res = new RegisterDto.ResponseDto();
-        if(user==null )
-//            return ResponseEntity.ok("user or password fail");
-            return new ResponseEntity<>("phone or password fail" , HttpStatus.NO_CONTENT);
-        if(user.getEmail().equals(requestDto.getEmail())&&user.getPassWord().equals(requestDto.getPassWord()))
-        {
+        RegisterDto.ResponseDto res = new RegisterDto.ResponseDto();
+        if (user == null)
+            return new ResponseEntity<>("phone or password fail", HttpStatus.NO_CONTENT);
+        if (user.getEmail().equals(requestDto.getEmail())
+                && passwordEncoder.matches(requestDto.getPassWord(), user.getPassWord())) {
 
             res.setId(user.getId());
             res.setPhone(user.getEmail());
-            res.setPassWord(user.getPassWord());
+            // Không trả về password hash ra client
             res.setRole(user.getRole());
 
             Optional<UserInfo> userInfo = this.userInfoRepository.findById(user.getId());
 
-            if(userInfo.isPresent()) {
+            if (userInfo.isPresent()) {
                 res.setEmail(userInfo.get().getEmail());
                 res.setFirstName(userInfo.get().getFirstName());
                 res.setLastName(userInfo.get().getLastName());
@@ -75,7 +79,7 @@ public class UserController {
             return ResponseEntity.ok(res);
         }
 
-        return new ResponseEntity<>("phone or password fail" , HttpStatus.NO_CONTENT);
+        return new ResponseEntity<>("phone or password fail", HttpStatus.NO_CONTENT);
     }
 
     @PostMapping("/register")
@@ -83,7 +87,8 @@ public class UserController {
 
         User user = new User();
         user.setEmail(requestDto.getEmail());
-        user.setPassWord(requestDto.getPassWord());
+        // Hash password trước khi lưu vào DB
+        user.setPassWord(passwordEncoder.encode(requestDto.getPassWord()));
         user.setRole(requestDto.getRole());
         User newUser = userRepository.save(user);
 
@@ -97,7 +102,7 @@ public class UserController {
         RegisterDto.ResponseDto res = new RegisterDto.ResponseDto();
         res.setId(newUser.getId());
         res.setEmail(newUser.getEmail());
-        res.setPassWord(newUser.getPassWord());
+        // Không trả password hash về client
         res.setRole(newUser.getRole());
 
         res.setFirstName(newUserInfo.getFirstName());
@@ -114,7 +119,8 @@ public class UserController {
 
         User user = new User();
         user.setEmail(requestDto.getPhone());
-        user.setPassWord(requestDto.getPassWord());
+        // Hash password trước khi lưu vào DB
+        user.setPassWord(passwordEncoder.encode(requestDto.getPassWord()));
         user.setRole(requestDto.getRole());
         User newUser = userRepository.save(user);
 
@@ -127,11 +133,11 @@ public class UserController {
         userInfo.setFirstName(requestDto.getFirstName());
         userInfo.setLastName(requestDto.getLastName());
         UserInfo newUserInfo = userInfoRepository.save(userInfo);
-//
+
         RegisterDto.ResponseDto res = new RegisterDto.ResponseDto();
         res.setId(newUser.getId());
         res.setEmail(requestDto.getEmail());
-        res.setPassWord(newUser.getPassWord());
+        // Không trả password hash về client
         res.setRole(newUser.getRole());
 
         res.setFirstName(newUserInfo.getFirstName());
@@ -167,7 +173,8 @@ public class UserController {
 
         User user = new User();
         user.setEmail(requestDto.getEmail());
-        user.setPassWord(requestDto.getPassWord());
+        // Hash password trước khi lưu vào DB
+        user.setPassWord(passwordEncoder.encode(requestDto.getPassWord()));
         user.setRole(requestDto.getRole());
 
         return ResponseEntity.status(201).body(userRepository.save(user));
@@ -177,11 +184,10 @@ public class UserController {
     public ResponseEntity updateUser(@RequestBody UserDto.RequestDto requestDto) {
 
         Optional<User> user = userRepository.findById(requestDto.getId());
-        if(user.isPresent()) {
+        if (user.isPresent()) {
             user.get().setEmail(requestDto.getEmail());
-            user.get().setPassWord(requestDto.getPassWord());
-            userRepository.save(user.get());
-//            Optional<User> entity = userRepository.findById(requestDto.getId());
+            // Hash password mới trước khi cập nhật
+            user.get().setPassWord(passwordEncoder.encode(requestDto.getPassWord()));
 
             return ResponseEntity.ok(userRepository.save(user.get()));
         } else {
